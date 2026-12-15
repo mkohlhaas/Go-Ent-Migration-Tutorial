@@ -1,6 +1,9 @@
 #!/bin/bash
 set -e
 
+# Clean up any existing database
+rm -f ent.db
+
 echo "=== Step 2: Apply Migration & Use Versioned Migrations ==="
 echo ""
 echo "This step:"
