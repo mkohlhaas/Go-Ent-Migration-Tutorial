@@ -30,7 +30,7 @@ atlas version
 
 ## Quick Start
 
-Run each step in order:
+### Option A: Step-by-Step Learning (Clean Each Step)
 
 ```bash
 cd step1-initial && ./run.sh
@@ -45,6 +45,22 @@ Or run all at once:
 ```bash
 ./run-all.sh
 ```
+
+### Option B: Production Workflow (Persistent Database) ✨
+
+Simulates real production: same database survives all migrations, data persists, seed added once.
+
+```bash
+./run-production-workflow.sh
+```
+
+| Step | Action | Data |
+|------|--------|------|
+| 1 | Plan initial migration | — |
+| 2 | Create DB + apply + **seed 3 users + 3 blogs** | ✅ Added |
+| 3 | Add `age` column (NULL for existing) | ✅ Preserved |
+| 4 | Add `published` + **backfill to TRUE** | ✅ Preserved + backfilled |
+| 5 | Verify full history | ✅ 3 migrations tracked |
 
 ## Step Details
 
@@ -142,7 +158,9 @@ cd step5-lint
 ```
 ent-tutorial/
 ├── README.md
-├── run-all.sh
+├── .gitignore
+├── run-all.sh                    # Runs Option A (step-by-step)
+├── run-production-workflow.sh    # Runs Option B (persistent DB) ✨
 ├── step1-initial/
 │   ├── ent/schema/user.go
 │   ├── ent/schema/blog.go
@@ -170,6 +188,13 @@ ent-tutorial/
     ├── main.go
     ├── go.mod
     └── run.sh
+```
+
+**Runtime artifacts (created by workflows, ignored by .gitignore):**
+```
+shared-migrations/        # Migration files copied between steps (Option B)
+shared-ent.db             # Persistent database (Option B)
+*.db                      # Per-step databases (Option A)
 ```
 
 ## Key Commands Reference
