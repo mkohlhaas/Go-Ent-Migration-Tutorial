@@ -231,6 +231,11 @@ ent generate ./ent/schema
 - [Ent Schema Guide](https://entgo.io/docs/schema-def)
 - [SQLite with Ent](https://entgo.io/docs/sql-integration#sqlite)
 
+## Additional Documentation
+
+- [`docs/ent-atlas-migrationpilot-workflow.md`](docs/ent-atlas-migrationpilot-workflow.md) — Free, local-first migration pipeline: Ent schema → Atlas Community (generate) → MigrationPilot (lint) → Apply
+- [`docs/siebel-vs-modern-migrations.md`](docs/siebel-vs-modern-migrations.md) — Historical comparison: why Siebel schema changes were legendarily more painful than modern tooling
+
 ## License
 
 MIT — Based on Ent's official tutorial.
