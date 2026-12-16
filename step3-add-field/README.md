@@ -103,6 +103,73 @@ atlas migrate apply --dir "file://ent/migrate/migrations" --url "sqlite://ent.db
 
 ---
 
+## Why `migrate diff` Doesn't Create a New File Here
+
+When you run:
+
+```bash
+atlas migrate diff add_age \
+  --dir "file://ent/migrate/migrations" \
+  --to "ent://ent/schema" \
+  --dev-url "sqlite://file?mode=memory&cache=shared&_fk=1"
+```
+
+**Output:**
+```
+The migration directory is synced with the desired state, no changes to be made
+
+New migration file:
+-- Add column "age" to table: "users"
+ALTER TABLE `users` ADD COLUMN `age` integer NULL;
+```
+
+### What This Means
+
+| Output | Meaning |
+|--------|---------|
+| `synced... no changes to be made` | **No new file created** — pre-committed `20261215193450_add_age.sql` already matches |
+| `New migration file:` + SQL | Atlas **prints the diff to stdout** (what it *would* generate) |
+
+### Why No New File?
+
+`atlas migrate diff` logic:
+1. Apply all migrations in `--dir` to `--dev-url` (in-memory)
+2. Compare with `--to` (Ent schema)
+3. **If diff = empty** → "synced, no changes" → **no file created**
+4. **If diff ≠ empty** → create `<timestamp>_<name>.sql` with the diff
+
+Your directory already has `add_age.sql` → step 1 produces schema with `age` column → step 2 matches → **no diff**.
+
+### The Printed SQL Is Just for Display
+
+```bash
+cat ent/migrate/migrations/*_add_age.sql
+```
+
+This `cat` shows the **existing committed file**, not a newly generated one.
+
+### If You Deleted the Migration File
+
+```bash
+rm ent/migrate/migrations/*_add_age.sql
+# Then run:
+atlas migrate diff add_age --dir "file://ent/migrate/migrations" --to "ent://ent/schema" --dev-url "sqlite://file?mode=memory..."
+```
+
+**Then** it would create a **new timestamped file** (e.g., `20261216230000_add_age.sql`) with the same SQL.
+
+### Bottom Line
+
+| Scenario | Creates new file? |
+|----------|-------------------|
+| Migration already in dir (matches schema) | ❌ No |
+| Migration missing from dir | ✅ Yes |
+| Schema changed since last migration | ✅ Yes |
+
+The command is **idempotent** — safe to run repeatedly.
+
+---
+
 ## Run It
 
 ```bash
