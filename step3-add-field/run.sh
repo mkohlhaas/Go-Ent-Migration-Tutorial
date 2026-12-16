@@ -10,6 +10,15 @@ echo "  3. Plans incremental migration with Atlas"
 echo "  4. Applies it to the database"
 echo ""
 
+# Copy database from previous step if it exists (enables step-by-step workflow)
+if [ -f "../step2-apply/ent.db" ]; then
+    echo "📂 Copying database from step2-apply..."
+    cp ../step2-apply/ent.db ent.db
+else
+    echo "⚠️  No database found from step2-apply. Run step2-apply first for incremental migration demo."
+    echo "   Creating fresh database (will apply all migrations from scratch)..."
+fi
+
 # Regenerate Ent code
 echo "📦 Regenerating Ent code..."
 ent generate ./ent/schema

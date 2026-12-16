@@ -7,6 +7,15 @@ echo "This step demonstrates editing a migration file for complex changes."
 echo "Example: Adding a column with a default value and backfilling data."
 echo ""
 
+# Copy database from previous step if it exists (enables step-by-step workflow)
+if [ -f "../step3-add-field/ent.db" ]; then
+    echo "📂 Copying database from step3-add-field..."
+    cp ../step3-add-field/ent.db ent.db
+else
+    echo "⚠️  No database found from step3-add-field. Run step3-add-field first for incremental migration demo."
+    echo "   Creating fresh database (will apply all migrations from scratch)..."
+fi
+
 # Show current migration files
 echo "📁 Current migrations:"
 ls -la ent/migrate/migrations/
