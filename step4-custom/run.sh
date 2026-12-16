@@ -25,22 +25,18 @@ echo ""
 echo "📦 Regenerating Ent code (for 'published' field)..."
 ent generate ./ent/schema
 
-# Plan migration with Atlas (this will generate a standard migration)
+# Plan migration with Atlas (shows what Atlas WOULD generate for SQLite)
 echo ""
-echo "📋 Planning migration with Atlas..."
+echo "📋 Planning migration with Atlas (computed diff for reference)..."
 atlas migrate diff add_published \
   --dir "file://ent/migrate/migrations" \
   --to "ent://ent/schema" \
   --dev-url "sqlite://file?mode=memory&cache=shared&_fk=1"
 
-echo ""
-echo "Atlas-generated migration:"
-cat ent/migrate/migrations/*_add_published.sql
-
 # Now let's customize it - add backfill logic
 echo ""
 echo "🔧 Customizing migration (adding backfill for existing rows)..."
-# Read the generated migration, then create a custom version
+# Create custom migration (simpler than Atlas's table rebuild for SQLite)
 cat > ent/migrate/migrations/20261215210000_add_published_custom.sql << 'EOF'
 -- Add column "published" to table: "blogs" with default and backfill
 ALTER TABLE `blogs` ADD COLUMN `published` boolean NOT NULL DEFAULT 1;
@@ -49,11 +45,11 @@ ALTER TABLE `blogs` ADD COLUMN `published` boolean NOT NULL DEFAULT 1;
 UPDATE `blogs` SET `published` = 1 WHERE `published` IS NULL;
 EOF
 
-# Remove the atlas-generated one
+# Remove any atlas-generated file (if created)
 rm -f ent/migrate/migrations/*_add_published.sql
 
 echo ""
-echo "📝 Custom migration:"
+echo "📝 Custom migration (what we'll actually apply):"
 cat ent/migrate/migrations/*_add_published_custom.sql
 
 # Re-hash after adding new migration
