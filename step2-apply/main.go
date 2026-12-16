@@ -12,6 +12,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 
 	"ent-tutorial/ent"
+	"ent-tutorial/ent/user"
 )
 
 func main() {
@@ -55,6 +56,18 @@ func main() {
 
 func seed(ctx context.Context, client *ent.Client) error {
 	for _, name := range []string{"rotemtam", "a8m", "jcl"} {
+		// Check if user already exists (idempotent seed)
+		exists, err := client.User.Query().
+			Where(user.EmailEQ(name + "@gmail.com")).
+			Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if exists {
+			log.Printf("User %s already exists, skipping seed", name)
+			continue
+		}
+
 		client.User.Create().
 			SetName(name).
 			SetEmail(name + "@gmail.com").
