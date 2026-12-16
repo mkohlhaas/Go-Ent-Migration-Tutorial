@@ -137,6 +137,50 @@ In `step3-add-field`, you'll:
 
 ---
 
+## Why Migrations Run Twice (CLI + Go App)
+
+You'll notice `run.sh` runs `atlas migrate apply` **and** `main.go` calls `client.Schema.Create()`. This runs migrations twice — but the **second run is a no-op**.
+
+### What Happens
+
+| Step | Command | What It Does |
+|------|---------|--------------|
+| 1 | `atlas migrate apply` (in `run.sh`) | Creates tables, inserts row in `atlas_schema_revisions` |
+| 2 | `client.Schema.Create(...)` (in `main.go`) | Checks `atlas_schema_revisions`, sees migration already applied, **does nothing** |
+
+### Why It's Safe (Idempotent)
+
+The `atlas_schema_revisions` table tracks applied migrations:
+
+```sql
+SELECT version, description FROM atlas_schema_revisions;
+-- 20241216120000|initial
+```
+
+When `client.Schema.Create()` runs with `ModeReplay`:
+1. Reads migration files from `ent/migrate/migrations/`
+2. Reads `atlas_schema_revisions` from DB
+3. **Only applies migrations not yet recorded**
+4. Since `initial` is already there → **zero SQL executed**
+
+### Why the Tutorial Does Both
+
+| Reason | Explanation |
+|--------|-------------|
+| **Demonstrates both paths** | CLI for CI/CD, Go code for app startup |
+| **Shows idempotency** | Proves re-running is safe |
+| **Real-world pattern** | Many apps run migrations on startup (Kubernetes init containers, etc.) |
+
+### In Production You'd Pick **One**
+
+| Approach | When |
+|----------|------|
+| **CLI only** (`atlas migrate apply` in CI/CD) | Most common — migrations run *before* app starts |
+| **App only** (`client.Schema.Create` on startup) | Simple deploys, serverless, or when you want self-migrating apps |
+| **Both** | Belt-and-suspenders (harmless but redundant) |
+
+---
+
 ## Run It
 
 ```bash
